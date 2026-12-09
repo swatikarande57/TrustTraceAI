@@ -1,0 +1,44 @@
+-- ==============================================================================
+-- TrustTrace AI - MySQL Database Schema Placeholder
+-- ==============================================================================
+-- STATUS: ARCHITECTURE PLACEHOLDER ONLY
+-- Executable SQL DDL and MySQL queries will be implemented during the
+-- Database Setup milestone after ML model artifacts are defined.
+--
+-- SECURITY & PRIVACY RULES:
+--   1. NEVER store full credit card numbers, CVV, PINs, or payment credentials.
+--   2. Use synthetic/anonymized identifiers (transaction_ref, user_id).
+--   3. Keep predictions and actual_labels separate because ground truth
+--      often arrives later (chargebacks / analyst confirmation).
+--   4. Calculate precision, recall, F1, FPR, and PR-AUC ONLY when verified
+--      actual_labels are available.
+--
+-- PLANNED TABLES (8):
+--   1. users            - Analysts, engineers, admins, or synthetic demo users
+--                         PK: user_id
+--   2. transactions     - Anonymized incoming transaction payloads
+--                         PK: transaction_id | FK: user_id -> users(user_id)
+--   3. model_versions   - Registry of trained ML models & active version flag
+--                         PK: model_version_id
+--   4. predictions      - Model outputs (class, probability, risk_level, latency)
+--                         PK: prediction_id
+--                         FK: transaction_id -> transactions(transaction_id)
+--                         FK: model_version_id -> model_versions(model_version_id)
+--   5. actual_labels    - Delayed verified ground truth (0 = Legit, 1 = Fraud)
+--                         PK: label_id
+--                         FK: transaction_id -> transactions(transaction_id)
+--                         FK: verified_by -> users(user_id)
+--   6. fraud_alerts     - Investigation queue for flagged/High Risk cases
+--                         PK: alert_id
+--                         FK: prediction_id -> predictions(prediction_id)
+--                         FK: transaction_id -> transactions(transaction_id)
+--                         FK: assigned_to -> users(user_id)
+--   7. model_metrics    - Offline & verified live performance snapshots
+--                         PK: metric_id
+--                         FK: model_version_id -> model_versions(model_version_id)
+--   8. monitoring_logs  - Traffic volume, latency, and Evidently drift logs
+--                         PK: log_id
+--                         FK: model_version_id -> model_versions(model_version_id)
+--
+-- Detailed ERD and column specifications: docs/database_design.md
+-- ==============================================================================

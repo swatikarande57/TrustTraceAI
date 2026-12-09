@@ -1,0 +1,43 @@
+# ==============================================================================
+# TrustTrace AI - Planned Python Dependencies
+# NOTE: Placeholder list for architecture & planning stage.
+# Do NOT install automatically until the environment setup milestone.
+# ==============================================================================
+
+# --- Core Data Science & Machine Learning (Version 1, 2, 3) ---
+numpy
+pandas
+scikit-learn
+matplotlib
+seaborn
+jupyter
+
+# --- Imbalance Handling & Advanced Gradient Boosting (Version 3) ---
+imbalanced-learn
+xgboost
+lightgbm
+joblib
+
+# --- Backend API (FastAPI) ---
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-dotenv
+
+# --- Database (MySQL) ---
+mysql-connector-python
+sqlalchemy
+pymysql
+
+# --- Model Monitoring & Drift Detection ---
+evidently
+
+# --- Interactive Dashboard ---
+streamlit
+plotly
+requests
+
+# --- Testing & Code Quality ---
+pytest
+httpx
