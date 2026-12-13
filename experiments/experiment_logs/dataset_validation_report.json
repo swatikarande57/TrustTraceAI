@@ -1,0 +1,115 @@
+{
+  "validated_at": "2026-12-13T08:00:37.973466+00:00",
+  "shape": {
+    "rows": 284807,
+    "columns": 31
+  },
+  "columns_verified": {
+    "time_present": true,
+    "amount_present": true,
+    "pca_v1_to_v28_present": true,
+    "class_present": true,
+    "unexpected_columns": []
+  },
+  "data_types": {
+    "Time": "float64",
+    "V1": "float64",
+    "V2": "float64",
+    "V3": "float64",
+    "V4": "float64",
+    "V5": "float64",
+    "V6": "float64",
+    "V7": "float64",
+    "V8": "float64",
+    "V9": "float64",
+    "V10": "float64",
+    "V11": "float64",
+    "V12": "float64",
+    "V13": "float64",
+    "V14": "float64",
+    "V15": "float64",
+    "V16": "float64",
+    "V17": "float64",
+    "V18": "float64",
+    "V19": "float64",
+    "V20": "float64",
+    "V21": "float64",
+    "V22": "float64",
+    "V23": "float64",
+    "V24": "float64",
+    "V25": "float64",
+    "V26": "float64",
+    "V27": "float64",
+    "V28": "float64",
+    "Amount": "float64",
+    "Class": "int64"
+  },
+  "missing_values": {
+    "total_missing": 0,
+    "per_column": {
+      "Time": 0,
+      "V1": 0,
+      "V2": 0,
+      "V3": 0,
+      "V4": 0,
+      "V5": 0,
+      "V6": 0,
+      "V7": 0,
+      "V8": 0,
+      "V9": 0,
+      "V10": 0,
+      "V11": 0,
+      "V12": 0,
+      "V13": 0,
+      "V14": 0,
+      "V15": 0,
+      "V16": 0,
+      "V17": 0,
+      "V18": 0,
+      "V19": 0,
+      "V20": 0,
+      "V21": 0,
+      "V22": 0,
+      "V23": 0,
+      "V24": 0,
+      "V25": 0,
+      "V26": 0,
+      "V27": 0,
+      "V28": 0,
+      "Amount": 0,
+      "Class": 0
+    }
+  },
+  "duplicate_rows": {
+    "count": 1081,
+    "percentage": 0.379555,
+    "duplicate_legitimate": 1062,
+    "duplicate_fraud": 19
+  },
+  "class_distribution": {
+    "raw_counts": {
+      "0": 284315,
+      "1": 492
+    },
+    "legitimate_count": 284315,
+    "fraud_count": 492,
+    "legitimate_percentage": 99.827251,
+    "fraud_percentage": 0.172749,
+    "imbalance_ratio_legit_to_fraud": 577.876
+  },
+  "feature_sanity": {
+    "time_min": 0.0,
+    "time_max": 172792.0,
+    "amount_min": 0.0,
+    "amount_max": 25691.16,
+    "amount_mean": 88.3496,
+    "amount_median": 22.0,
+    "negative_amount_count": 0,
+    "negative_time_count": 0
+  },
+  "issues_detected": [
+    "Detected 1081 duplicate rows (0.3796% \u2014 1062 legitimate, 19 fraud); handle carefully during Phase 3 cleaning without leaking test rows."
+  ],
+  "validation_passed": true,
+  "dataset_path": "D:\\TrustTraceAI\\TrustTraceAI\\datasets\\raw\\creditcard.csv"
+}

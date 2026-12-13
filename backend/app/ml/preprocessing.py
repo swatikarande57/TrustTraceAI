@@ -58,22 +58,22 @@ def _align_dataframe_to_expected_columns(
     return df[expected_list]
 
 
-def prepare_feature_frame(
-    transaction_time: float,
-    amount: float | Decimal,
-    features: dict[str, float],
+def prepare_dataframe_features(
+    raw_df: pd.DataFrame,
     preprocessor: Any | None = None,
     model: Any | None = None,
 ) -> np.ndarray | pd.DataFrame:
-    """Build raw features and apply the matching saved preprocessing pipeline if present."""
-    raw_df = build_raw_feature_dataframe(
-        transaction_time=transaction_time,
-        amount=amount,
-        features=features,
-    )
+    """Validate canonical columns on a batch/single DataFrame and apply preprocessing."""
+    missing = [col for col in CANONICAL_FEATURE_COLUMNS if col not in raw_df.columns]
+    if missing:
+        raise PreprocessingError(f"Missing required feature columns for inference: {missing}")
+
+    ordered_df = raw_df[list(CANONICAL_FEATURE_COLUMNS)].astype(float)
+    if not np.all(np.isfinite(ordered_df.to_numpy(dtype=float))):
+        raise PreprocessingError("Transaction features contain NaN or infinite values.")
 
     if preprocessor is not None:
-        aligned_df = _align_dataframe_to_expected_columns(raw_df, preprocessor)
+        aligned_df = _align_dataframe_to_expected_columns(ordered_df, preprocessor)
         try:
             transformed = preprocessor.transform(aligned_df)
         except Exception as exc:
@@ -92,7 +92,23 @@ def prepare_feature_frame(
         return arr
 
     if model is not None:
-        return _align_dataframe_to_expected_columns(raw_df, model)
+        return _align_dataframe_to_expected_columns(ordered_df, model)
 
-    return raw_df
+    return ordered_df
+
+
+def prepare_feature_frame(
+    transaction_time: float,
+    amount: float | Decimal,
+    features: dict[str, float],
+    preprocessor: Any | None = None,
+    model: Any | None = None,
+) -> np.ndarray | pd.DataFrame:
+    """Build raw features and apply the matching saved preprocessing pipeline if present."""
+    raw_df = build_raw_feature_dataframe(
+        transaction_time=transaction_time,
+        amount=amount,
+        features=features,
+    )
+    return prepare_dataframe_features(raw_df=raw_df, preprocessor=preprocessor, model=model)
 

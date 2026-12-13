@@ -5,11 +5,12 @@ from __future__ import annotations
 import logging
 import uuid
 
-from fastapi import HTTPException, status
+from fastapi import status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.security import APIError
 from app.models.transaction import Transaction
 from app.schemas.transaction import TransactionCreate
 
@@ -21,15 +22,21 @@ def generate_transaction_id() -> str:
     return f"TXN-{uuid.uuid4().hex[:16].upper()}"
 
 
-def create_transaction(db: Session, payload: TransactionCreate) -> Transaction:
+def create_transaction(
+    db: Session,
+    payload: TransactionCreate,
+    *,
+    commit: bool = True,
+) -> Transaction:
     """Validate uniqueness, persist a new transaction record, and return it."""
     txn_ref = payload.transaction_id or generate_transaction_id()
 
     existing = get_transaction_by_ref(db, txn_ref)
     if existing is not None:
-        raise HTTPException(
+        raise APIError(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Transaction with transaction_id '{txn_ref}' already exists.",
+            message=f"Transaction with transaction_id '{txn_ref}' already exists.",
+            error_code="TRANSACTION_ALREADY_EXISTS",
         )
 
     transaction = Transaction(
@@ -42,14 +49,18 @@ def create_transaction(db: Session, payload: TransactionCreate) -> Transaction:
 
     try:
         db.add(transaction)
-        db.commit()
-        db.refresh(transaction)
+        if commit:
+            db.commit()
+            db.refresh(transaction)
+        else:
+            db.flush()
     except IntegrityError as exc:
         db.rollback()
         logger.warning("Integrity error while creating transaction '%s'.", txn_ref)
-        raise HTTPException(
+        raise APIError(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Transaction violates uniqueness or integrity constraints.",
+            message="Transaction violates uniqueness or integrity constraints.",
+            error_code="TRANSACTION_CONFLICT",
         ) from exc
 
     logger.info("Created transaction id=%s transaction_id=%s", transaction.id, txn_ref)
@@ -95,9 +106,10 @@ def get_transaction_by_id(db: Session, record_id: int) -> Transaction:
     stmt = select(Transaction).where(Transaction.id == record_id)
     transaction = db.execute(stmt).scalar_one_or_none()
     if transaction is None:
-        raise HTTPException(
+        raise APIError(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Transaction with id {record_id} was not found.",
+            message=f"Transaction with id {record_id} was not found.",
+            error_code="TRANSACTION_NOT_FOUND",
         )
     return transaction
 

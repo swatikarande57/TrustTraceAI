@@ -5,14 +5,16 @@ from __future__ import annotations
 import logging
 from typing import Literal
 
-from fastapi import HTTPException, status
+from fastapi import status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
+from app.core.security import APIError, HTTP_422_STATUS
 from app.ml.model_loader import ModelLoader, ModelUnavailableError
 from app.ml.preprocessing import PreprocessingError
 from app.models.model_version import ModelVersion
+from app.models.monitoring_log import MonitoringLog
 from app.models.prediction import Prediction
 from app.schemas.prediction import PredictionRequest
 from app.schemas.transaction import TransactionCreate
@@ -95,9 +97,10 @@ def predict_transaction(
         artifact = model_loader.load_artifacts(model_path_override=model_path_override)
     except ModelUnavailableError as exc:
         logger.warning("Prediction rejected: %s", exc)
-        raise HTTPException(
+        raise APIError(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
+            message=str(exc),
+            error_code="MODEL_UNAVAILABLE",
         ) from exc
 
     if active_model is None and artifact.default_threshold:
@@ -111,14 +114,15 @@ def predict_transaction(
             features=payload.features,  # type: ignore[arg-type]
             actual_class=payload.actual_class,
         )
-        transaction = transaction_service.create_transaction(db, txn_payload)
+        transaction = transaction_service.create_transaction(db, txn_payload, commit=False)
     else:
         assert payload.transaction_id is not None
         transaction = transaction_service.get_transaction_by_ref(db, payload.transaction_id)
         if transaction is None:
-            raise HTTPException(
+            raise APIError(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Transaction '{payload.transaction_id}' was not found.",
+                message=f"Transaction '{payload.transaction_id}' was not found.",
+                error_code="TRANSACTION_NOT_FOUND",
             )
 
     try:
@@ -129,14 +133,18 @@ def predict_transaction(
             features=transaction.features,
         )
     except PreprocessingError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=str(exc),
+        db.rollback()
+        raise APIError(
+            status_code=HTTP_422_STATUS,
+            message=str(exc),
+            error_code="PREPROCESSING_ERROR",
         ) from exc
     except ModelUnavailableError as exc:
-        raise HTTPException(
+        db.rollback()
+        raise APIError(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
+            message=str(exc),
+            error_code="MODEL_UNAVAILABLE",
         ) from exc
 
     predicted_class = 1 if fraud_probability >= threshold else 0
@@ -158,6 +166,20 @@ def predict_transaction(
         model_version=version_name,
     )
     db.add(prediction)
+
+    if risk_level in ("High", "Critical"):
+        db.add(
+            MonitoringLog(
+                event_type="HIGH_RISK_PREDICTION",
+                severity="CRITICAL" if risk_level == "Critical" else "WARNING",
+                description=(
+                    f"{risk_level} risk fraud prediction for transaction '{transaction.transaction_id}' "
+                    f"(prob={fraud_probability:.4f}, model='{version_name}')."
+                ),
+                metric_value=round(fraud_probability, 6),
+            )
+        )
+
     db.commit()
     db.refresh(prediction)
 
@@ -211,8 +233,9 @@ def get_prediction_by_id(db: Session, prediction_id: int) -> Prediction:
     stmt = select(Prediction).where(Prediction.id == prediction_id)
     prediction = db.execute(stmt).scalar_one_or_none()
     if prediction is None:
-        raise HTTPException(
+        raise APIError(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Prediction with id {prediction_id} was not found.",
+            message=f"Prediction with id {prediction_id} was not found.",
+            error_code="PREDICTION_NOT_FOUND",
         )
     return prediction

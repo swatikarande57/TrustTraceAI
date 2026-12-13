@@ -61,10 +61,10 @@ class Settings(BaseSettings):
     MYSQL_POOL_RECYCLE: int = Field(default=3600, ge=60)
 
     # --- Machine Learning & Risk Classification ---
-    ACTIVE_MODEL_VERSION: str = "v3.0.0"
+    ACTIVE_MODEL_VERSION: str = "v3.0-production"
     MODEL_ARTIFACT_PATH: str = "models/version_3/model.joblib"
     PREPROCESSOR_ARTIFACT_PATH: str = "models/version_3/preprocessor.joblib"
-    DEFAULT_DECISION_THRESHOLD: float = Field(default=0.50, gt=0.0, lt=1.0)
+    DEFAULT_DECISION_THRESHOLD: float = Field(default=0.30, gt=0.0, lt=1.0)
     LOW_RISK_THRESHOLD: float = Field(default=0.30, gt=0.0, lt=1.0)
     MEDIUM_RISK_THRESHOLD: float = Field(default=0.60, gt=0.0, lt=1.0)
     HIGH_RISK_THRESHOLD: float = Field(default=0.85, gt=0.0, lt=1.0)

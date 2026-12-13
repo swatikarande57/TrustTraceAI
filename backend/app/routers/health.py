@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.database.connection import check_database_connection, get_db
+from app.schemas.common import ApiResponse, ErrorResponse
 
 router = APIRouter(prefix="/health", tags=["Health"])
 
@@ -42,27 +43,34 @@ class DatabaseHealthResponse(BaseModel):
 
 @router.get(
     "",
-    response_model=HealthCheckResponse,
+    response_model=ApiResponse[HealthCheckResponse],
     summary="API Liveness Check",
     description="Verify that the TrustTraceAI FastAPI service is running and responsive.",
 )
-async def health_check(settings: Settings = Depends(get_settings)) -> HealthCheckResponse:
+async def health_check(
+    settings: Settings = Depends(get_settings),
+) -> ApiResponse[HealthCheckResponse]:
     """Return current API liveness status and service metadata."""
-    return HealthCheckResponse(
+    payload = HealthCheckResponse(
         status="healthy",
         service=settings.APP_NAME,
         version=settings.APP_VERSION,
         environment=settings.APP_ENV,
         timestamp=datetime.now(timezone.utc),
     )
+    return ApiResponse(
+        success=True,
+        message="TrustTraceAI API service is healthy.",
+        data=payload,
+    )
 
 
 @router.get(
     "/database",
-    response_model=DatabaseHealthResponse,
+    response_model=ApiResponse[DatabaseHealthResponse],
     responses={
         status.HTTP_503_SERVICE_UNAVAILABLE: {
-            "model": DatabaseHealthResponse,
+            "model": ErrorResponse,
             "description": "Database is unreachable or misconfigured.",
         }
     },
@@ -73,7 +81,21 @@ def database_health_check(db: Session = Depends(get_db)) -> JSONResponse:
     """Execute a lightweight database probe and return connection diagnostics."""
     result = check_database_connection(db)
     result["timestamp"] = datetime.now(timezone.utc).isoformat()
-    http_status = (
-        status.HTTP_200_OK if result["connected"] else status.HTTP_503_SERVICE_UNAVAILABLE
+    if result["connected"]:
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={
+                "success": True,
+                "message": "MySQL database connection established successfully.",
+                "data": result,
+            },
+        )
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "success": False,
+            "message": str(result["detail"]),
+            "error_code": "DATABASE_UNAVAILABLE",
+            "data": result,
+        },
     )
-    return JSONResponse(status_code=http_status, content=result)

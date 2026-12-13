@@ -10,11 +10,12 @@ import uuid
 from contextvars import ContextVar
 from typing import Callable
 
-from fastapi import FastAPI, HTTPException, Request, Security, status
+from fastapi import Depends, FastAPI, HTTPException, Request, Security, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
+from pydantic import SecretStr
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
@@ -22,6 +23,35 @@ from starlette.responses import Response
 from app.core.config import Settings, get_settings
 
 logger = logging.getLogger("trusttraceai.security")
+
+HTTP_422_STATUS: int = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
+
+_DEFAULT_ERROR_CODES: dict[int, str] = {
+    status.HTTP_400_BAD_REQUEST: "BAD_REQUEST",
+    status.HTTP_401_UNAUTHORIZED: "UNAUTHORIZED",
+    status.HTTP_403_FORBIDDEN: "FORBIDDEN",
+    status.HTTP_404_NOT_FOUND: "RESOURCE_NOT_FOUND",
+    status.HTTP_409_CONFLICT: "CONFLICT",
+    HTTP_422_STATUS: "VALIDATION_ERROR",
+    status.HTTP_500_INTERNAL_SERVER_ERROR: "INTERNAL_SERVER_ERROR",
+    status.HTTP_503_SERVICE_UNAVAILABLE: "SERVICE_UNAVAILABLE",
+}
+
+
+class APIError(HTTPException):
+    """Structured HTTP exception carrying a machine-readable error_code."""
+
+    def __init__(
+        self,
+        status_code: int,
+        message: str,
+        error_code: str,
+        data: object | None = None,
+    ) -> None:
+        self.message = message
+        self.error_code = error_code
+        self.data = data
+        super().__init__(status_code=status_code, detail=message)
 
 # ContextVar tracks per-request correlation ID across logs and error responses
 request_id_ctx: ContextVar[str] = ContextVar("request_id", default="-")
@@ -101,17 +131,23 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 async def verify_api_key(
     api_key: str | None = Security(_API_KEY_HEADER),
+    settings: Settings = Depends(get_settings),
 ) -> None:
     """Optional API key guard controlled by settings.API_KEY_ENABLED."""
-    settings = get_settings()
     if not settings.API_KEY_ENABLED:
         return
 
-    expected_key = settings.API_KEY.get_secret_value()
+    raw_expected = settings.API_KEY
+    expected_key = (
+        raw_expected.get_secret_value()
+        if isinstance(raw_expected, SecretStr)
+        else str(raw_expected)
+    )
     if not expected_key or not api_key or not hmac.compare_digest(api_key, expected_key):
-        raise HTTPException(
+        raise APIError(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or missing API key.",
+            message="Invalid or missing API key.",
+            error_code="INVALID_API_KEY",
         )
 
 
@@ -132,25 +168,50 @@ def register_exception_handlers(app: FastAPI) -> None:
             for err in exc.errors()
         ]
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=HTTP_422_STATUS,
             content={
-                "error": "Validation Error",
-                "detail": sanitized_errors,
-                "request_id": request_id_ctx.get(),
+                "success": False,
+                "message": "Request validation failed.",
+                "error_code": "VALIDATION_ERROR",
+                "details": sanitized_errors,
             },
         )
+
+    @app.exception_handler(APIError)
+    async def api_error_handler(
+        request: Request,
+        exc: APIError,
+    ) -> JSONResponse:
+        payload: dict[str, object] = {
+            "success": False,
+            "message": exc.message,
+            "error_code": exc.error_code,
+        }
+        if exc.data is not None:
+            payload["data"] = exc.data
+        return JSONResponse(status_code=exc.status_code, content=payload)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(
         request: Request,
         exc: StarletteHTTPException,
     ) -> JSONResponse:
+        if isinstance(exc.detail, dict):
+            message = str(exc.detail.get("message") or exc.detail.get("detail") or "HTTP error")
+            error_code = str(
+                exc.detail.get("error_code")
+                or _DEFAULT_ERROR_CODES.get(exc.status_code, "HTTP_ERROR")
+            )
+        else:
+            message = str(exc.detail) if exc.detail else "HTTP error"
+            error_code = _DEFAULT_ERROR_CODES.get(exc.status_code, "HTTP_ERROR")
+
         return JSONResponse(
             status_code=exc.status_code,
             content={
-                "error": "HTTP Error",
-                "detail": exc.detail,
-                "request_id": request_id_ctx.get(),
+                "success": False,
+                "message": message,
+                "error_code": error_code,
             },
         )
 
@@ -163,9 +224,9 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
-                "error": "Internal Server Error",
-                "detail": "An unexpected error occurred while processing your request.",
-                "request_id": request_id_ctx.get(),
+                "success": False,
+                "message": "An unexpected error occurred while processing your request.",
+                "error_code": "INTERNAL_SERVER_ERROR",
             },
         )
 

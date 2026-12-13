@@ -1,0 +1,65 @@
+{
+  "evaluated_at": "2026-12-13T08:53:31.039125+00:00",
+  "version_name": "v1.0-logistic",
+  "algorithm": "LogisticRegression",
+  "imbalance_strategy": "class_weight='balanced' (train only, no SMOTE)",
+  "training_samples": 226980,
+  "training_fraud_count": 378,
+  "training_duration_seconds": 1.2459,
+  "model_parameters": {
+    "C": 1.0,
+    "class_weight": "balanced",
+    "dual": false,
+    "fit_intercept": true,
+    "intercept_scaling": 1,
+    "l1_ratio": null,
+    "max_iter": 1000,
+    "multi_class": "deprecated",
+    "n_jobs": null,
+    "penalty": "l2",
+    "random_state": 42,
+    "solver": "lbfgs",
+    "tol": 0.0001,
+    "verbose": 0,
+    "warm_start": false,
+    "n_iter_actual": [
+      58
+    ]
+  },
+  "evaluation_metrics": {
+    "threshold": 0.5,
+    "sample_count": 56746,
+    "actual_positive_count": 95,
+    "actual_negative_count": 56651,
+    "precision": 0.056233,
+    "recall": 0.873684,
+    "f1_score": 0.105665,
+    "false_positive_rate": 0.024589,
+    "pr_auc": 0.671939,
+    "confusion_matrix": {
+      "true_negatives": 55258,
+      "false_positives": 1393,
+      "false_negatives": 12,
+      "true_positives": 83
+    },
+    "false_positives": 1393,
+    "false_negatives": 12,
+    "true_positives": 83,
+    "true_negatives": 55258
+  },
+  "artifacts": {
+    "model_joblib": "D:\\TrustTraceAI\\TrustTraceAI\\models\\version_1\\logistic_regression.joblib",
+    "preprocessor_joblib": "D:\\TrustTraceAI\\TrustTraceAI\\models\\preprocessing_pipeline.joblib",
+    "metadata_json": "D:\\TrustTraceAI\\TrustTraceAI\\models\\version_1\\metadata.json"
+  },
+  "database_registration": {
+    "action": "created",
+    "id": 1,
+    "version_name": "v1.0-logistic",
+    "algorithm": "LogisticRegression",
+    "model_path": "models/version_1/logistic_regression.joblib",
+    "threshold": 0.5,
+    "is_active": true,
+    "created_at": "2026-12-13T14:23:31"
+  }
+}

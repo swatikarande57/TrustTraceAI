@@ -1,0 +1,37 @@
+{
+  "generated_at": "2026-12-13T08:38:43.960513+00:00",
+  "test_size": 0.2,
+  "random_state": 42,
+  "deduplication": {
+    "original_rows": 284807,
+    "duplicates_removed": 1081,
+    "duplicates_removed_legitimate": 1062,
+    "duplicates_removed_fraud": 19,
+    "rows_after_deduplication": 283726,
+    "legitimate_after_deduplication": 283253,
+    "fraud_after_deduplication": 473
+  },
+  "train_split": {
+    "rows": 226980,
+    "columns": 31,
+    "legitimate_count": 226602,
+    "fraud_count": 378,
+    "legitimate_percentage": 99.833466,
+    "fraud_percentage": 0.166534
+  },
+  "test_split": {
+    "rows": 56746,
+    "columns": 31,
+    "legitimate_count": 56651,
+    "fraud_count": 95,
+    "legitimate_percentage": 99.832587,
+    "fraud_percentage": 0.167413
+  },
+  "transformed_feature_count": 30,
+  "artifacts": {
+    "train_csv": "D:\\TrustTraceAI\\TrustTraceAI\\datasets\\processed\\train.csv",
+    "test_csv": "D:\\TrustTraceAI\\TrustTraceAI\\datasets\\processed\\test.csv",
+    "reference_csv": "D:\\TrustTraceAI\\TrustTraceAI\\datasets\\processed\\reference.csv",
+    "preprocessor_joblib": "D:\\TrustTraceAI\\TrustTraceAI\\models\\preprocessing_pipeline.joblib"
+  }
+}
